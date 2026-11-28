@@ -1,0 +1,25 @@
+
+Enter file contents here
+format = 4
+id = "github.com/Caesar1486/FakeActor"
+version = "26.60.0"
+
+[info]
+name = "FakeActor"
+description = "假人（SimulatedPlayer）管理：配额、持久化与状态查询 / Fake player manager for LeviLamina"
+tags = ["platform:levilamina", "type:mod", "fakeplayer"]
+logo = "https://raw.githubusercontent.com/Caesar1486/FakeActor/main/docs/logo.png"
+
+[[variants.""]]
+side = "server"
+platform = "win-x64"
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina" = "26.60.*"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/FakeActor-server-windows-x64.zip"]
+place = [{ src = "FakeActor/", dest = "mods/FakeActor/" }]
+
+preserve_files = ["mods/FakeActor/config/config.json", "mods/FakeActor/data/actors.json"]
