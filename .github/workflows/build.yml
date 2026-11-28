@@ -32,7 +32,13 @@ jobs:
       - uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: latest
-      # LL 26.60.9 的源码要求 Clang 22（MSVC STL 有 STL1000 版本断言），官方 CI 就是这一步
+      # 缓存 xmake 包目录：LeviLamina 要从源码编一遍（约 9 分钟），缓存后只编自己的代码
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/.xmake
+          key: xmake-levilamina-26.60.9
+          restore-keys: xmake-levilamina-
+      # LL 26.60.9 源码要求 Clang 22（MSVC STL 有 STL1000 版本断言），官方 CI 同款步骤
       - name: Setup LLVM 22
         uses: ZhongRuoyu/setup-llvm@v0
         with:
