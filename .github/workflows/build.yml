@@ -119,6 +119,6 @@ jobs:
           Get-Content server-run.log -Tail 300
           Add-Content $env:GITHUB_STEP_SUMMARY "### server-run.log (tail)"
           Get-Content server-run.log -Tail 300 | Add-Content $env:GITHUB_STEP_SUMMARY
-          if (-not (Select-String -Path server-run.log -Pattern 'FakeActor' -Quiet)) {
+          if (-not (Select-String -Path server-run.log -Pattern 'FakeActor loaded' -Quiet)) {
             throw "server log 里没有 FakeActor，mod 没被加载"
           }
