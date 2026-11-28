@@ -33,7 +33,16 @@ jobs:
         with:
           xmake-version: latest
       - name: Configure
+        id: configure
         run: xmake f -y -p windows -a x64 -m release --toolchain=clang-cl
+      - name: Dump package install log
+        if: failure()
+        run: |
+          Get-ChildItem -Recurse "$env:LOCALAPPDATA\.xmake\cache\packages" -Filter install.txt -ErrorAction SilentlyContinue |
+            Select-Object -First 3 | ForEach-Object {
+              Write-Host "==== $($_.FullName)"
+              Get-Content $_.FullName -Tail 300
+            }
       - name: Build
         run: xmake -y
       - name: Show output
