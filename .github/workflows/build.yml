@@ -33,7 +33,7 @@ jobs:
         with:
           xmake-version: latest
       - name: Configure
-        run: xmake f -y -p windows -a x64 -m release --toolchain=msvc
+        run: xmake f -y -p windows -a x64 -m release --toolchain=clang-cl
       - name: Build
         run: xmake -y
       - name: Show output
