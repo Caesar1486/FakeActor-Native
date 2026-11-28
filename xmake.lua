@@ -24,9 +24,8 @@ target("FakeActor")
         set_exceptions("none") -- 与 /EHa 冲突；本项目内部完全不使用异常
         add_cxflags("/EHa", "/utf-8", "/W4", "/w44265", "/w44289", "/w44296", "/w45263",
                     "/w44738", "/w45204")
-        -- 固定 MSVC：CI runner 自带 LLVM 会被 cmake 当成默认编译器，与新版 MSVC STL
-        -- 版本不匹配会触发 STL1000；MSVC 才是 LL 头/导入库的 ABI 口径
-        set_toolchains("msvc")
+        -- LL 源码要用 clang-cl 才能编出 SDK 头/导入库（MSVC 解析不了它的 typename 写法）
+        set_toolchains("clang-cl")
     end
     add_packages("levilamina")
     set_kind("shared")
