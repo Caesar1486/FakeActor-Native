@@ -20,8 +20,12 @@ namespace {
 // 不用自己拆字符串，控制台的自动补全也能直接给出 add/remove/list/status。
 enum class Action : char { help, status, list, add, remove };
 
+struct EmptyParams {};
+
 struct Params {
-    ll::command::Optional<Action>      action;
+    // 第一个参数必须是必填的枚举：LL 会把整个 overload 生成成"零参数"，
+    // 任何 token 都会被当成多余输入报 Syntax error: Unexpected。
+    Action                             action;
     ll::command::Optional<std::string> name;
     ll::command::Optional<float>       x;
     ll::command::Optional<float>       y;
@@ -100,19 +104,20 @@ bool CommandEntry::registerCommand() {
     );
     command.alias("fa");
 
-    command.overload<Params>().execute([this](CommandOrigin const& origin, CommandOutput& output, Params const& params) {
-        const OriginInfo info = readOrigin(origin);
-
-        if (!params.action) {
+    command.overload<EmptyParams>().execute(
+        [this](CommandOrigin const&, CommandOutput& output, EmptyParams const&) {
             output.success("{}", mLang.text("help.title"));
             output.success("{}", mLang.text("help.line1"));
             output.success("{}", mLang.text("help.line2"));
             output.success("{}", mLang.text("help.line3"));
             output.success("{}", mLang.text("help.line4"));
-            return;
         }
+    );
 
-        switch (*params.action) {
+    command.overload<Params>().execute([this](CommandOrigin const& origin, CommandOutput& output, Params const& params) {
+        const OriginInfo info = readOrigin(origin);
+
+        switch (params.action) {
         case Action::help: {
             output.success("{}", mLang.text("help.title"));
             output.success("{}", mLang.text("help.line1"));
