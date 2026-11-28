@@ -18,7 +18,7 @@ end
 
 target("FakeActor")
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker") -- 没有它只会产出裸 DLL，不会生成 mods/FakeActor/ 目录
+    add_rules("@levibuildscript/modpacker", {modVersion = "0.1.0"}) -- 固定打包版本，否则 git describe 回落到 0.0.0
     if is_plat("windows") then
         add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
         add_defines("LL_MEMORY_OPERATORS") -- 让 src/memory/MemoryOperator.cpp 生效，否则 LL 拒绝加载
