@@ -127,7 +127,15 @@ bool CommandEntry::registerCommand() {
         }
     );
 
-    command.overload<Params>().execute([this](CommandOrigin const& origin, CommandOutput& output, Params const& params) {
+    // 必须逐字段声明 required/optional：只写 overload<T>() 不会把字段变成参数，
+    // 生成出来的 overload 是零参数形态，控制台一跟 token 就报 Unexpected。
+    command.overload<Params>()
+        .required("action")
+        .optional("name")
+        .optional("x")
+        .optional("y")
+        .optional("z")
+        .execute([this](CommandOrigin const& origin, CommandOutput& output, Params const& params) {
         const OriginInfo info = readOrigin(origin);
 
         switch (parseAction(params.action)) {
