@@ -11,7 +11,7 @@ namespace {
 using nlohmann::json;
 
 // 内置兜底文案：与 resources/lang/*.json 保持一致，改一处要同步另一处（CI 里有比对脚本）。
-char const* const kBuiltinZh = R"({
+char const* const kBuiltinZh = R"JSON({
   "mod.enabled": "FakeActor 已启用：上限 {0} 个/人，全服 {1} 个",
   "mod.disabled": "FakeActor 已停用",
   "help.title": "FakeActor 指令：",
@@ -36,9 +36,9 @@ char const* const kBuiltinZh = R"({
   "err.disabled": "FakeActor 当前在配置里被禁用",
   "err.invalid_position": "坐标不合法（NaN/Inf 或超出世界边界）",
   "err.unknown": "操作失败：{0}"
-})";
+)JSON";
 
-char const* const kBuiltinEn = R"({
+char const* const kBuiltinEn = R"JSON({
   "mod.enabled": "FakeActor enabled: {0} per owner, {1} total",
   "mod.disabled": "FakeActor disabled",
   "help.title": "FakeActor commands:",
@@ -63,7 +63,7 @@ char const* const kBuiltinEn = R"({
   "err.disabled": "FakeActor is disabled in config",
   "err.invalid_position": "Invalid position (NaN/Inf or out of world bounds)",
   "err.unknown": "Operation failed: {0}"
-})";
+)JSON";
 
 void writeIfMissing(std::filesystem::path const& path, char const* content) {
     if (std::filesystem::exists(path)) {
