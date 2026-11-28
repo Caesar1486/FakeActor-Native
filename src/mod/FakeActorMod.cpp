@@ -57,9 +57,12 @@ bool FakeActorMod::enable() {
     }
 
     if (!mCommands->registerCommand()) {
+        // 命令没注册上等于半残：把刚补生成的假人收回去，别留下关不掉的实体。
+        (void)mService->despawnAll();
         return false;
     }
     if (!mEvents->subscribe()) {
+        (void)mService->despawnAll();
         return false;
     }
 
@@ -71,6 +74,13 @@ bool FakeActorMod::enable() {
 bool FakeActorMod::disable() {
     if (mEvents) {
         mEvents->unsubscribe();
+    }
+    if (mService) {
+        // 停用/热重载时断开假人，避免实体挂在世界里跟着重载后的新实例对不上号。
+        const int removed = mService->despawnAll();
+        if (mLog && removed > 0) {
+            mLog->info("停用前已断开假人 " + std::to_string(removed) + " 个");
+        }
     }
     if (mLog) {
         mLog->info(mLang ? mLang->text("mod.disabled") : "FakeActor disabled");
