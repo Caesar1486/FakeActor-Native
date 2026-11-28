@@ -97,6 +97,19 @@ core::Status FakeActorService::remove(std::string_view name) {
     return persist();
 }
 
+int FakeActorService::despawnAll() {
+    int removed{};
+    for (auto const& record : mRegistry.list()) {
+        if (!mGateway.isAlive(record.name)) {
+            continue;
+        }
+        if (mGateway.despawn(record.name).ok()) {
+            ++removed;
+        }
+    }
+    return removed;
+}
+
 int FakeActorService::reconcile(int budget) {
     if (budget <= 0) {
         return 0;

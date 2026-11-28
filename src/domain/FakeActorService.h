@@ -33,6 +33,9 @@ public:
     core::Status add(std::string_view owner, std::string_view name, core::Vec3f pos, int dimension);
 
     // 复活缺失的假人。玩家进服或定时器调用，budget 限制单次最多补几个，避免一进服就卡主线程。
+    // 只断开实体，不动注册表：用于关服/停用时的清理，记录要留给下次启动复活。
+    int despawnAll();
+
     int reconcile(int budget);
     core::Status remove(std::string_view name);
 
