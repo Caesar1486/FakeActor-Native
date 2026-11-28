@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "domain/FakeActorService.h"
 
 #include "core/PositionRules.h"
