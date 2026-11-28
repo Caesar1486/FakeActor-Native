@@ -1,5 +1,3 @@
-
-Enter file contents here
 @echo off
 chcp 65001 >nul
 setlocal
