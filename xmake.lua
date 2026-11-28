@@ -21,6 +21,7 @@ target("FakeActor")
     add_rules("@levibuildscript/modpacker") -- 没有它只会产出裸 DLL，不会生成 mods/FakeActor/ 目录
     if is_plat("windows") then
         add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
+        add_defines("LL_MEMORY_OPERATORS") -- 让 src/memory/MemoryOperator.cpp 生效，否则 LL 拒绝加载
         set_exceptions("none") -- 与 /EHa 冲突；本项目内部完全不使用异常
         add_cxflags("/EHa", "/utf-8", "/W4", "/w44265", "/w44289", "/w44296", "/w45263",
                     "/w44738", "/w45204")
