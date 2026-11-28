@@ -108,7 +108,7 @@ jobs:
           Get-ChildItem -Recurse server\mods | Select-Object FullName
       - name: Run server with console commands
         run: |
-          $cmds = "/fakeactor status","/fakeactor add Bot1 0 64 0","/fakeactor list","stop"
+          $cmds = "fakeactor status","fakeactor add Bot1 0 64 0","fakeactor list","stop"
           $cmds | Out-File -Encoding ascii in.txt
           $exe = if (Test-Path server\bedrock_server_mod.exe) { "server\bedrock_server_mod.exe" } else { "server\bedrock_server.exe" }
           Write-Host "start $exe"
@@ -125,7 +125,7 @@ jobs:
 
       - name: Restart to prove persistence
         run: |
-          $cmds = "/fakeactor list","/fakeactor status","stop"
+          $cmds = "fakeactor list","fakeactor status","stop"
           $cmds | Out-File -Encoding ascii in2.txt
           $exe = if (Test-Path server\bedrock_server_mod.exe) { "server\bedrock_server_mod.exe" } else { "server\bedrock_server.exe" }
           $p = Start-Process -FilePath $exe -WorkingDirectory server `
