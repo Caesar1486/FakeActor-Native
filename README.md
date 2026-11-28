@@ -52,6 +52,9 @@ xmake -y
 
 产物：`bin/FakeActor/FakeActor.dll + manifest.json`（modpacker 生成）。
 
+CI 已在 Windows 跑通闭环（run #51）：clang-cl 编 LL 26.60 → 出 dll → BDS 真加载 → 控制台
+`fakeactor add Bot1 0 64 0` 生成模拟玩家 → 重启后自动补回。
+
 离线单测（不需要 LL）：
 
 ```bash
