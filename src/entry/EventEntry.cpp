@@ -10,8 +10,8 @@ bool EventEntry::subscribe() {
         return true; // 已经订过，热重载不重复注册
     }
 
-    mJoinListener = ll::event::EventBus::getInstance().emplaceListener<PlayerJoinEvent>(
-        [this](PlayerJoinEvent& event) noexcept {
+    mJoinListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::PlayerJoinEvent>(
+        [this](ll::event::PlayerJoinEvent& event) noexcept {
             // 事件回调跨 ABI：不许抛异常（工程已关异常），只用返回值/日志表达问题。
             auto const& player = event.self();
             const auto  snap   = mService.snapshot();
