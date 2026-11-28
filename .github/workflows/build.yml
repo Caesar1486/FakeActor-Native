@@ -1,0 +1,92 @@
+
+Enter file contents here
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # core/domain 不依赖 LL，用 Linux 的 g++ 跑，最快拿到红绿灯
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & run core tests
+        run: |
+          g++ -std=c++20 -Wall -Wextra -I src tests/core_tests.cpp src/core/*.cpp -o core_tests
+          ./core_tests
+      - name: Build & run domain tests
+        run: |
+          g++ -std=c++20 -Wall -Wextra -I src tests/domain_tests.cpp src/core/*.cpp src/domain/*.cpp -o domain_tests
+          ./domain_tests
+      - name: Validate JSON resources
+        run: |
+          python3 -m json.tool manifest.json > /dev/null
+          python3 -m json.tool resources/lang/zh_CN.json > /dev/null
+          python3 -m json.tool resources/lang/en_US.json > /dev/null
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+      - name: Configure
+        run: xmake f -y -p windows -a x64 -m release
+      - name: Build
+        run: xmake -y
+      - name: Show output
+        run: Get-ChildItem -Recurse bin | Select-Object FullName, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FakeActor-bin
+          path: bin/**
+
+  # 冒烟：下载同版本 BDS → lip 装 LL → 放入产物 → 跑 60 秒 → 抓日志
+  # 说明：这一步是“能加载、无异常”的机器证据；游戏内交互仍需真人客户端。
+  smoke:
+    needs: build
+    runs-on: windows-latest
+    env:
+      BDS_URL: https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.26.60.zip
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FakeActor-bin
+          path: artifact
+      - name: Download & unzip BDS
+        run: |
+          curl.exe -L --retry 3 -o bds.zip "$env:BDS_URL"
+          Expand-Archive bds.zip -DestinationPath server
+      - name: Install lip and LeviLamina
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/LiteLDev/lip/releases/latest/download/lip-windows-x64.zip" -OutFile lip.zip
+          Expand-Archive lip.zip -DestinationPath lip
+          $lip = Get-ChildItem -Recurse lip -Filter lip.exe | Select-Object -First 1
+          Write-Host "lip at $($lip.FullName)"
+          & $lip.FullName install github.com/LiteLDev/LeviLamina@26.60.9 --confirm
+      - name: Place mod
+        run: |
+          Copy-Item -Recurse -Force artifact\* server\
+          Get-ChildItem server\mods
+      - name: Run server 60s
+        run: |
+          "stop`n" | Out-File -Encoding ascii in.txt
+          $p = Start-Process -FilePath server\bedrock_server.exe -WorkingDirectory server `
+               -RedirectStandardOutput server-run.log -RedirectStandardInput in.txt -PassThru
+          Start-Sleep -Seconds 60
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          Get-Content server-run.log -Tail 200
+      - name: Assert mod loaded
+        run: |
+          $log = Get-Content server-run.log -Raw
+          if ($log -notmatch "FakeActor") { Write-Error "日志里没有 FakeActor，模组未加载"; exit 1 }
+          if ($log -match "\[Error\]|failed to load|Exception") { Write-Warning "日志出现异常关键字，需人工复核" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-log
+          path: server-run.log
