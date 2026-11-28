@@ -1,5 +1,3 @@
-
-Enter file contents here
 {
   "mod.enabled": "FakeActor enabled: {0} per owner, {1} total",
   "mod.disabled": "FakeActor disabled",

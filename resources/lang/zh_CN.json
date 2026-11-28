@@ -1,5 +1,3 @@
-
-Enter file contents here
 {
   "mod.enabled": "FakeActor 已启用：上限 {0} 个/人，全服 {1} 个",
   "mod.disabled": "FakeActor 已停用",
