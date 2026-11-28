@@ -1,9 +1,6 @@
 #include "entry/CommandEntry.h"
 
 #include <cstdio>
-#include <string_view>
-#include <cctype>
-#include <cstring>
 #include <string>
 
 #include "ll/api/command/CommandHandle.h"
@@ -19,35 +16,22 @@ namespace fakeactor::entry {
 
 namespace {
 
-// 子命令用字符串关键字再自己映射：枚举参数要求先把枚举注册进 Bedrock 的
-// CommandRegistry，实测注册后控制台仍然解析不出来，换成 string 关键字最稳。
-enum class Action : char { help, status, list, add, remove, unknown };
-
+// LL 的命令只把"显式声明过的字段"变成参数：光写 overload<T>() 得到的是零参数形态，
+// 控制台再跟一个 token 就报 Unexpected。另外 Optional<std::string> 在 clang-cl 下会因为
+// 变参构造函数和 string 的多个构造函数打架而编不过，所以名字一律用必填 string +
+// 每个子命令各注册一个重载（.text("status") 之类），这也是 LL 自己那些命令的写法。
 struct EmptyParams {};
 
-struct Params {
-    // 第一个参数必须必填，否则 LL 会把这个 overload 生成成零参数版本，
-    // 后面跟任何 token 都会被判成多余输入。
-    std::string                        action;
-    ll::command::Optional<std::string> name;
-    ll::command::Optional<float>       x;
-    ll::command::Optional<float>       y;
-    ll::command::Optional<float>       z;
+struct AddParams {
+    std::string                  name;
+    ll::command::Optional<float> x;
+    ll::command::Optional<float> y;
+    ll::command::Optional<float> z;
 };
 
-Action parseAction(std::string_view text) {
-    std::string keyword;
-    keyword.reserve(text.size());
-    for (char c : text) {
-        keyword.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
-    }
-    if (keyword == "help" || keyword == "?") return Action::help;
-    if (keyword == "status") return Action::status;
-    if (keyword == "list") return Action::list;
-    if (keyword == "add" || keyword == "spawn") return Action::add;
-    if (keyword == "remove" || keyword == "delete" || keyword == "kill") return Action::remove;
-    return Action::unknown;
-}
+struct NameParams {
+    std::string name;
+};
 
 struct OriginInfo {
     std::string owner{"Console"};
@@ -117,37 +101,24 @@ bool CommandEntry::registerCommand() {
     );
     command.alias("fa");
 
+    auto printHelp = [this](CommandOutput& output) {
+        output.success("{}", mLang.text("help.title"));
+        output.success("{}", mLang.text("help.line1"));
+        output.success("{}", mLang.text("help.line2"));
+        output.success("{}", mLang.text("help.line3"));
+        output.success("{}", mLang.text("help.line4"));
+    };
+
+    // 裸 /fakeactor 和 /fakeactor help 都打印用法。
     command.overload<EmptyParams>().execute(
-        [this](CommandOrigin const&, CommandOutput& output, EmptyParams const&) {
-            output.success("{}", mLang.text("help.title"));
-            output.success("{}", mLang.text("help.line1"));
-            output.success("{}", mLang.text("help.line2"));
-            output.success("{}", mLang.text("help.line3"));
-            output.success("{}", mLang.text("help.line4"));
-        }
+        [this, printHelp](CommandOrigin const&, CommandOutput& output, EmptyParams const&) { printHelp(output); }
+    );
+    command.overload<EmptyParams>().text("help").execute(
+        [this, printHelp](CommandOrigin const&, CommandOutput& output, EmptyParams const&) { printHelp(output); }
     );
 
-    // 必须逐字段声明 required/optional：只写 overload<T>() 不会把字段变成参数，
-    // 生成出来的 overload 是零参数形态，控制台一跟 token 就报 Unexpected。
-    command.overload<Params>()
-        .required("action")
-        .optional("name")
-        .optional("x")
-        .optional("y")
-        .optional("z")
-        .execute([this](CommandOrigin const& origin, CommandOutput& output, Params const& params) {
-        const OriginInfo info = readOrigin(origin);
-
-        switch (parseAction(params.action)) {
-        case Action::help: {
-            output.success("{}", mLang.text("help.title"));
-            output.success("{}", mLang.text("help.line1"));
-            output.success("{}", mLang.text("help.line2"));
-            output.success("{}", mLang.text("help.line3"));
-            output.success("{}", mLang.text("help.line4"));
-            break;
-        }
-        case Action::status: {
+    command.overload<EmptyParams>().text("status").execute(
+        [this](CommandOrigin const&, CommandOutput& output, EmptyParams const&) {
             auto snap = mService.snapshot();
             output.success(
                 "{}",
@@ -159,13 +130,15 @@ bool CommandEntry::registerCommand() {
                     std::to_string(snap.maxPerOwner)
                 })
             );
-            break;
         }
-        case Action::list: {
+    );
+
+    command.overload<EmptyParams>().text("list").execute(
+        [this](CommandOrigin const&, CommandOutput& output, EmptyParams const&) {
             auto records = mService.list();
             if (records.empty()) {
                 output.success("{}", mLang.text("list.empty"));
-                break;
+                return;
             }
             output.success("{}", mLang.text("list.header", {std::to_string(records.size())}));
             for (auto const& record : records) {
@@ -181,52 +154,45 @@ bool CommandEntry::registerCommand() {
                     })
                 );
             }
-            break;
         }
-        case Action::add: {
-            if (!params.name) {
-                output.error("{}", mLang.text("err.invalid_name"));
-                break;
-            }
+    );
+
+    // add 的坐标可选：不给就用执行者当前位置；给就必须三个都给（单一重载里逐个 optional 会让
+    // BDS 允许只给 x 的半截输入）。
+    command.overload<AddParams>()
+        .text("add")
+        .required("name")
+        .optional("x")
+        .optional("y")
+        .optional("z")
+        .execute([this](CommandOrigin const& origin, CommandOutput& output, AddParams const& params) {
+            const OriginInfo info = readOrigin(origin);
+
             core::Vec3f pos = info.position;
             if (params.x && params.y && params.z) {
                 pos = core::Vec3f{*params.x, *params.y, *params.z};
             }
-            auto status = mService.add(info.owner, *params.name, pos, info.dimension);
+            auto status = mService.add(info.owner, params.name, pos, info.dimension);
             if (!status.ok()) {
                 output.error("{}", mLang.text(errorKey(status.code)));
-                break;
+                return;
             }
             output.success(
                 "{}",
-                mLang.text("add.ok", {
-                    *params.name,
-                    formatFloat(pos.x),
-                    formatFloat(pos.y),
-                    formatFloat(pos.z)
-                })
+                mLang.text("add.ok", {params.name, formatFloat(pos.x), formatFloat(pos.y), formatFloat(pos.z)})
             );
-            break;
-        }
-        case Action::remove: {
-            if (!params.name) {
-                output.error("{}", mLang.text("err.not_found"));
-                break;
-            }
-            auto status = mService.remove(*params.name);
+        });
+
+    command.overload<NameParams>().text("remove").required("name").execute(
+        [this](CommandOrigin const&, CommandOutput& output, NameParams const& params) {
+            auto status = mService.remove(params.name);
             if (!status.ok()) {
                 output.error("{}", mLang.text(errorKey(status.code)));
-                break;
+                return;
             }
-            output.success("{}", mLang.text("remove.ok", {*params.name}));
-            break;
+            output.success("{}", mLang.text("remove.ok", {params.name}));
         }
-        default: {
-            output.error("{}", mLang.text("err.unknown"));
-            break;
-        }
-        }
-    });
+    );
 
     mRegistered = true;
     mLog.info("命令 /fakeactor（别名 /fa）已注册");
