@@ -1,0 +1,28 @@
+
+Enter file contents here
+{
+  "mod.enabled": "FakeActor enabled: {0} per owner, {1} total",
+  "mod.disabled": "FakeActor disabled",
+  "help.title": "FakeActor commands:",
+  "help.line1": "/fakeactor status - show state and counters",
+  "help.line2": "/fakeactor list - list all fake players",
+  "help.line3": "/fakeactor add <name> <x> <y> <z> - spawn a fake player",
+  "help.line4": "/fakeactor remove <name> - remove a fake player",
+  "status.body": "enabled={0} total={1}/{2} alive={3} perOwner={4}",
+  "list.header": "Fake players ({0}):",
+  "list.item": "- {0} (owner {1}, dim {2}, pos {3},{4},{5})",
+  "list.empty": "No fake players.",
+  "add.ok": "Spawned {0} at {1},{2},{3}",
+  "remove.ok": "Removed {0}",
+  "event.join": "Player {0} joined, {1} fake player(s) online",
+  "err.invalid_name": "Invalid name: 3-16 chars, letters/digits/underscore only, not reserved",
+  "err.name_taken": "A fake player with that name already exists",
+  "err.owner_quota": "You reached your personal quota",
+  "err.global_quota": "Global fake player quota reached",
+  "err.not_found": "Fake player not found",
+  "err.spawn_failed": "Spawn failed, see console log",
+  "err.persist_failed": "Failed to save data, operation rolled back",
+  "err.disabled": "FakeActor is disabled in config",
+  "err.invalid_position": "Invalid position (NaN/Inf or out of world bounds)",
+  "err.unknown": "Operation failed: {0}"
+}
