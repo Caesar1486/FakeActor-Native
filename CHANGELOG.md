@@ -1,5 +1,3 @@
-
-Enter file contents here
 # CHANGELOG
 
 ## 26.60.0（阶段 1，未上架）

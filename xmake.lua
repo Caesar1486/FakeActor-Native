@@ -1,5 +1,3 @@
-
-Enter file contents here
 -- FakeActor · LeviLamina native mod
 -- 结构与参数对齐官方模板 LiteLDev/levilamina-mod-template（2026-11 快照），只改 target 名与文件集合。
 add_rules("mode.debug", "mode.release")
