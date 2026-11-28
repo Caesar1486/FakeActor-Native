@@ -43,6 +43,8 @@ ActorRecord makeRecord(const char* name, const char* owner) {
 void testNames() {
     check(validateName("Steve_01", defaultPolicy()).ok(), "合法名通过");
     check(validateName("ab", defaultPolicy()).code == ErrorCode::InvalidName, "长度不足拒绝");
+    check(validateName("1Bot", defaultPolicy()).code == ErrorCode::InvalidName, "数字开头拒绝");
+    check(validateName("_bot", defaultPolicy()).code == ErrorCode::InvalidName, "下划线开头拒绝");
     check(validateName("this_name_is_way_too_long", defaultPolicy()).code == ErrorCode::InvalidName,
           "超长拒绝");
     check(validateName("bad name", defaultPolicy()).code == ErrorCode::InvalidName, "空格拒绝");
