@@ -24,8 +24,9 @@ target("FakeActor")
         set_exceptions("none") -- 与 /EHa 冲突；本项目内部完全不使用异常
         add_cxflags("/EHa", "/utf-8", "/W4", "/w44265", "/w44289", "/w44296", "/w45263",
                     "/w44738", "/w45204")
-        -- 不指定 clang-cl：CI runner 的 MSVC STL 会因 clang 版本过旧触发 STL1000，
-        -- 与 LeviLamina 官方模板保持一致，走默认 MSVC 工具链
+        -- 固定 MSVC：CI runner 自带 LLVM 会被 cmake 当成默认编译器，与新版 MSVC STL
+        -- 版本不匹配会触发 STL1000；MSVC 才是 LL 头/导入库的 ABI 口径
+        set_toolchains("msvc")
     end
     add_packages("levilamina")
     set_kind("shared")
