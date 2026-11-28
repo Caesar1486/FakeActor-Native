@@ -89,6 +89,10 @@ bool CommandEntry::registerCommand() {
         return true;
     }
 
+    // 枚举参数必须先注册成 Bedrock 的 enum，否则解析器不认识 status/add/list，
+    // 控制台只会回一句 Syntax error: Unexpected "status"。
+    ll::command::CommandRegistrar::getInstance(false).tryRegisterEnum<Action>();
+
     auto& command = ll::command::CommandRegistrar::getInstance(false).getOrCreateCommand(
         "fakeactor",
         mLang.text("help.title"),
