@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "mod/FakeActorMod.h"
 
 #include "ll/api/mod/RegisterHelper.h"
