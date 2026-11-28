@@ -27,6 +27,10 @@ Status validateName(std::string_view name, NamePolicy const& policy) noexcept {
     if (length < policy.minLength || length > policy.maxLength) {
         return Status{ErrorCode::InvalidName};
     }
+    // Bedrock 玩家名必须以字母开头，数字/下划线开头的名字 create 会直接失败。
+    if (name.empty() || !((name[0] >= 'a' && name[0] <= 'z') || (name[0] >= 'A' && name[0] <= 'Z'))) {
+        return Status{ErrorCode::InvalidName};
+    }
     for (char c : name) {
         if (!isNameChar(c)) {
             return Status{ErrorCode::InvalidName};
