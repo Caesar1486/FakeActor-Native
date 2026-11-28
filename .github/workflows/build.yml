@@ -64,38 +64,44 @@ jobs:
           name: FakeActor-bin
           path: bin/**
 
-  # 冒烟：下载同版本 BDS → lip 装 LL → 放入产物 → 跑 60 秒 → 抓日志
-  # 说明：这一步是“能加载、无异常”的机器证据；游戏内交互仍需真人客户端。
+  # 冒烟：lip 一把装 BDS 1.26.60 + LeviLamina，放入产物，跑 60 秒抓日志
+  # 这是“能加载、无异常”的机器证据；游戏内交互仍需真人客户端。
   smoke:
     needs: build
     runs-on: windows-latest
-    env:
-      BDS_URL: https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.26.60.zip
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: FakeActor-bin
           path: artifact
-      - name: Download & unzip BDS
-        run: |
-          curl.exe -L --retry 3 -o bds.zip "$env:BDS_URL"
-          Expand-Archive bds.zip -DestinationPath server
-      - name: Install lip and LeviLamina
+      - name: Install lip
         run: |
           Invoke-WebRequest -Uri "https://github.com/LiteLDev/lip/releases/latest/download/lip-windows-x64.zip" -OutFile lip.zip
           Expand-Archive lip.zip -DestinationPath lip
-          $lip = Get-ChildItem -Recurse lip -Filter lip.exe | Select-Object -First 1
-          Write-Host "lip at $($lip.FullName)"
-          & $lip.FullName install github.com/LiteLDev/LeviLamina@26.60.9 --confirm
+          New-Item -ItemType Directory -Force -Path server | Out-Null
+      - name: Install BDS and LeviLamina
+        run: |
+          $lip = (Get-ChildItem -Recurse lip -Filter lip.exe | Select-Object -First 1).FullName
+          Write-Host "lip at $lip"
+          Push-Location server
+          & $lip install github.com/LiteLDev/LeviLamina@26.60.9 --confirm
+          Pop-Location
+          Get-ChildItem server | Select-Object Name
       - name: Place mod
         run: |
-          Copy-Item -Recurse -Force artifact\* server\
-          Get-ChildItem server\mods
+          Get-ChildItem -Recurse artifact | Select-Object FullName
+          New-Item -ItemType Directory -Force -Path server\mods | Out-Null
+          $mods = Get-ChildItem -Recurse artifact -Directory -Filter mods | Select-Object -First 1
+          if ($mods) { Copy-Item -Recurse -Force "$($mods.FullName)\*" server\mods\ } else { Copy-Item -Recurse -Force artifact\* server\ }
+          Get-ChildItem -Recurse server\mods | Select-Object FullName
       - name: Run server 60s
         run: |
           "stop`n" | Out-File -Encoding ascii in.txt
-          $p = Start-Process -FilePath server\bedrock_server.exe -WorkingDirectory server `
+          $exe = if (Test-Path server\bedrock_server_mod.exe) { "server\bedrock_server_mod.exe" } else { "server\bedrock_server.exe" }
+          Write-Host "start $exe"
+          $p = Start-Process -FilePath $exe -WorkingDirectory server `
                -RedirectStandardOutput server-run.log -RedirectStandardInput in.txt -PassThru
           Start-Sleep -Seconds 60
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-          Get-Content server-run.log -Tail 200
+          Write-Host "--- server log ---"
+          Get-Content server-run.log -Tail 300
