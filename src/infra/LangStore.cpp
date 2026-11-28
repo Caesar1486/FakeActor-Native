@@ -36,7 +36,7 @@ char const* const kBuiltinZh = R"JSON({
   "err.disabled": "FakeActor 当前在配置里被禁用",
   "err.invalid_position": "坐标不合法（NaN/Inf 或超出世界边界）",
   "err.unknown": "操作失败：{0}"
-)JSON";
+})JSON";
 
 char const* const kBuiltinEn = R"JSON({
   "mod.enabled": "FakeActor enabled: {0} per owner, {1} total",
@@ -63,7 +63,7 @@ char const* const kBuiltinEn = R"JSON({
   "err.disabled": "FakeActor is disabled in config",
   "err.invalid_position": "Invalid position (NaN/Inf or out of world bounds)",
   "err.unknown": "Operation failed: {0}"
-)JSON";
+})JSON";
 
 void writeIfMissing(std::filesystem::path const& path, char const* content) {
     if (std::filesystem::exists(path)) {
