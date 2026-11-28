@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "entry/EventEntry.h"
 
 #include "ll/api/event/player/PlayerJoinEvent.h"

@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "entry/CommandEntry.h"
 
 #include <cstdio>
