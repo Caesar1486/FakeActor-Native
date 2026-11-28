@@ -89,10 +89,22 @@ jobs:
           Get-ChildItem server | Select-Object Name
       - name: Place mod
         run: |
-          Get-ChildItem -Recurse artifact | Select-Object FullName
+          Add-Content $env:GITHUB_STEP_SUMMARY "### artifact 内容"
+          Get-ChildItem -Recurse artifact | Select-Object FullName | Out-String | Add-Content $env:GITHUB_STEP_SUMMARY
           New-Item -ItemType Directory -Force -Path server\mods | Out-Null
-          $mods = Get-ChildItem -Recurse artifact -Directory -Filter mods | Select-Object -First 1
-          if ($mods) { Copy-Item -Recurse -Force "$($mods.FullName)\*" server\mods\ } else { Copy-Item -Recurse -Force artifact\* server\ }
+          $dll = Get-ChildItem -Recurse artifact -Filter FakeActor.dll | Select-Object -First 1
+          if (-not $dll) { throw "artifact 里没有 FakeActor.dll" }
+          $src = $dll.Directory.FullName
+          $name = Split-Path $src -Leaf
+          if ($name -ne "FakeActor") { $name = "FakeActor" ; $src = $dll.Directory.FullName }
+          $dst = Join-Path "server\mods" $name
+          New-Item -ItemType Directory -Force -Path $dst | Out-Null
+          Copy-Item -Force $dll.FullName $dst\
+          foreach ($extra in @("manifest.json","lang")) {
+            $p = Join-Path $dll.Directory.Parent.FullName $extra
+            if (-not (Test-Path $p)) { $p = Join-Path $dll.Directory.FullName $extra }
+            if (Test-Path $p) { Copy-Item -Recurse -Force $p $dst\ }
+          }
           Get-ChildItem -Recurse server\mods | Select-Object FullName
       - name: Run server 60s
         run: |
