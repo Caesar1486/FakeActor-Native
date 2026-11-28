@@ -58,7 +58,8 @@ core::Status SimulatedPlayerGateway::despawn(std::string_view name) {
     // 没有 RTTI，不能用 dynamic_cast；先用 isSimulatedPlayer() 确认类型，再取实体上下文换指针。
     auto* sim = SimulatedPlayer::tryGetFromEntity(player->getEntityContext(), false);
     if (sim == nullptr) {
-        return core::Status{core::ErrorCode::SpawnFailed};
+        // isSimulatedPlayer() 已经判过类型，这里退一步直接转：宁可断开也不能留一个断不掉的孤儿假人。
+        sim = static_cast<SimulatedPlayer*>(player);
     }
     sim->simulateDisconnect();
     return core::Status{};

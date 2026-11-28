@@ -11,7 +11,8 @@ namespace {
 
 using nlohmann::json;
 
-constexpr int kConfigVersion = 1;
+constexpr int         kConfigVersion = 1;
+constexpr std::size_t kMaxConfigBytes = 1U * 1024U * 1024U;
 
 json toJson(core::CoreConfig const& config) {
     json data;
@@ -44,6 +45,13 @@ core::NormalizedConfig ConfigFile::load() {
         if (mLog) mLog->error("配置不可读，使用默认值：" + mPath.string());
         return core::normalize(config);
     }
+    std::error_code sizeEc;
+    auto const      fileSize = std::filesystem::file_size(mPath, sizeEc);
+    if (!sizeEc && fileSize > kMaxConfigBytes) {
+        if (mLog) mLog->error("配置文件异常大（" + std::to_string(fileSize) + " 字节），使用默认值");
+        return core::normalize(config);
+    }
+
     std::ostringstream buffer;
     buffer << file.rdbuf();
 

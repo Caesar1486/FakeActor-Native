@@ -11,7 +11,8 @@ namespace {
 
 using nlohmann::json;
 
-constexpr int kSchemaVersion = 1;
+constexpr int          kSchemaVersion = 1;
+constexpr std::size_t  kMaxFileBytes  = 8U * 1024U * 1024U; // 存档只有几十条记录，8MB 纯属防御
 
 } // namespace
 
@@ -26,6 +27,13 @@ core::Status JsonActorStore::load(std::vector<core::ActorRecord>& out) {
         if (mLog) mLog->warn("无法读取 " + mPath.string() + "，按空数据启动");
         return core::Status{core::ErrorCode::PersistFailed};
     }
+    std::error_code sizeEc;
+    auto const      fileSize = std::filesystem::file_size(mPath, sizeEc);
+    if (!sizeEc && fileSize > kMaxFileBytes) {
+        if (mLog) mLog->error("数据文件异常大（" + std::to_string(fileSize) + " 字节），拒绝加载：" + mPath.string());
+        return core::Status{core::ErrorCode::PersistFailed};
+    }
+
     std::ostringstream buffer;
     buffer << file.rdbuf();
 
@@ -92,13 +100,24 @@ core::Status JsonActorStore::save(std::vector<core::ActorRecord> const& records)
         }
     }
 
-    // rename 覆盖原文件：Windows 上目标存在时 rename 会失败，先删再改名。
-    std::filesystem::remove(mPath, ec);
+    // Windows 上 rename 不能覆盖已存在文件，但"先删再改名"会在两步之间留一个空窗：
+    // 改成 旧→.bak、tmp→正式、再删 .bak，任何一步崩掉都还能从 .bak 捞回来。
+    const auto backup = mPath.string() + ".bak";
+    std::filesystem::remove(backup, ec);
+    ec.clear();
+    if (std::filesystem::exists(mPath)) {
+        std::filesystem::rename(mPath, backup, ec);
+        if (ec) {
+            if (mLog) mLog->error("备份旧存档失败：" + ec.message());
+            return core::Status{core::ErrorCode::PersistFailed};
+        }
+    }
     std::filesystem::rename(tmp, mPath, ec);
     if (ec) {
         if (mLog) mLog->error("替换 " + mPath.string() + " 失败：" + ec.message());
         return core::Status{core::ErrorCode::PersistFailed};
     }
+    std::filesystem::remove(backup, ec);
     return core::Status{};
 }
 
