@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "infra/SimulatedPlayerGateway.h"
 
 #include "ll/api/service/Bedrock.h"

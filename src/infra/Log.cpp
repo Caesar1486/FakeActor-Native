@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "infra/Log.h"
 
 #include <cctype>

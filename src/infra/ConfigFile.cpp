@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "infra/ConfigFile.h"
 
 #include <fstream>
