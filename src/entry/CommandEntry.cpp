@@ -1,6 +1,9 @@
 #include "entry/CommandEntry.h"
 
 #include <cstdio>
+#include <string_view>
+#include <cctype>
+#include <cstring>
 #include <string>
 
 #include "ll/api/command/CommandHandle.h"
@@ -16,21 +19,35 @@ namespace fakeactor::entry {
 
 namespace {
 
-// 用枚举 + Optional 做子命令：这是 LL 命令参数的原生写法，
-// 不用自己拆字符串，控制台的自动补全也能直接给出 add/remove/list/status。
-enum class Action : char { help, status, list, add, remove };
+// 子命令用字符串关键字再自己映射：枚举参数要求先把枚举注册进 Bedrock 的
+// CommandRegistry，实测注册后控制台仍然解析不出来，换成 string 关键字最稳。
+enum class Action : char { help, status, list, add, remove, unknown };
 
 struct EmptyParams {};
 
 struct Params {
-    // 第一个参数必须是必填的枚举：LL 会把整个 overload 生成成"零参数"，
-    // 任何 token 都会被当成多余输入报 Syntax error: Unexpected。
-    Action                             action;
+    // 第一个参数必须必填，否则 LL 会把这个 overload 生成成零参数版本，
+    // 后面跟任何 token 都会被判成多余输入。
+    std::string                        action;
     ll::command::Optional<std::string> name;
     ll::command::Optional<float>       x;
     ll::command::Optional<float>       y;
     ll::command::Optional<float>       z;
 };
+
+Action parseAction(std::string_view text) {
+    std::string keyword;
+    keyword.reserve(text.size());
+    for (char c : text) {
+        keyword.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+    }
+    if (keyword == "help" || keyword == "?") return Action::help;
+    if (keyword == "status") return Action::status;
+    if (keyword == "list") return Action::list;
+    if (keyword == "add" || keyword == "spawn") return Action::add;
+    if (keyword == "remove" || keyword == "delete" || keyword == "kill") return Action::remove;
+    return Action::unknown;
+}
 
 struct OriginInfo {
     std::string owner{"Console"};
@@ -93,10 +110,6 @@ bool CommandEntry::registerCommand() {
         return true;
     }
 
-    // 枚举参数必须先注册成 Bedrock 的 enum，否则解析器不认识 status/add/list，
-    // 控制台只会回一句 Syntax error: Unexpected "status"。
-    ll::command::CommandRegistrar::getInstance(false).tryRegisterEnum<Action>();
-
     auto& command = ll::command::CommandRegistrar::getInstance(false).getOrCreateCommand(
         "fakeactor",
         mLang.text("help.title"),
@@ -117,7 +130,7 @@ bool CommandEntry::registerCommand() {
     command.overload<Params>().execute([this](CommandOrigin const& origin, CommandOutput& output, Params const& params) {
         const OriginInfo info = readOrigin(origin);
 
-        switch (params.action) {
+        switch (parseAction(params.action)) {
         case Action::help: {
             output.success("{}", mLang.text("help.title"));
             output.success("{}", mLang.text("help.line1"));
@@ -198,6 +211,10 @@ bool CommandEntry::registerCommand() {
                 break;
             }
             output.success("{}", mLang.text("remove.ok", {*params.name}));
+            break;
+        }
+        default: {
+            output.error("{}", mLang.text("err.unknown"));
             break;
         }
         }

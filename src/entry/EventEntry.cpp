@@ -14,6 +14,10 @@ bool EventEntry::subscribe() {
         [this](ll::event::PlayerJoinEvent& event) noexcept {
             // 事件回调跨 ABI：不许抛异常（工程已关异常），只用返回值/日志表达问题。
             auto const& player = event.self();
+            // 假人自己也是 Player，会再触发一次 PlayerJoinEvent；不挡掉会变成链式生成。
+            if (player.isSimulatedPlayer()) {
+                return;
+            }
             const auto  snap   = mService.snapshot();
             mLog.debug(mLang.text("event.join", {player.getRealName(), std::to_string(snap.alive)}));
 
