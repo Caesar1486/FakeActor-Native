@@ -1,0 +1,10 @@
+
+Enter file contents here
+{
+    "name": "${modName}",
+    "entry": "${modFile}",
+    "version": "${modVersion}",
+    "type": "native",
+    "author": "忧渊 (Caesar1486)",
+    "description": "FakeActor - 假人（SimulatedPlayer）管理：配额、持久化与状态查询"
+}
