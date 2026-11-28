@@ -1,5 +1,3 @@
-
-Enter file contents here
 // domain 层离线单测：用内存替身实现两个端口，验证“先落盘再生成”“失败回滚”“配额顺序”。
 #include <cstdio>
 #include <memory>
