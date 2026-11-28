@@ -1,5 +1,6 @@
 // core 离线单测：只用 g++ -std=c++20 就能跑，不依赖 LL / BDS。
 // 覆盖：名称规则、配额、坐标钳制、注册表去重、配置归一化回退。
+#include <algorithm>
 #include <cstdio>
 #include <limits>
 #include <string>
