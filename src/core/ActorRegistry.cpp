@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "core/ActorRegistry.h"
 
 #include "core/NameRules.h"

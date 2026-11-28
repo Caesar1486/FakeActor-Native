@@ -1,5 +1,3 @@
-
-Enter file contents here
 #include "core/PositionRules.h"
 
 #include <algorithm>
