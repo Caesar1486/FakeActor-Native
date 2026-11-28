@@ -1,5 +1,3 @@
-
-Enter file contents here
 # FakeActor · Windows 编译清单（10 分钟版）
 
 > 只要一台 Windows 10/11 x64 电脑，装一次环境，之后每次编译两条命令。
