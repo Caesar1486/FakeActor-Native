@@ -76,7 +76,7 @@ jobs:
           path: artifact
       - name: Install lip
         run: |
-          Invoke-WebRequest -Uri "https://github.com/LiteLDev/lip/releases/latest/download/lip-windows-x64.zip" -OutFile lip.zip
+          Invoke-WebRequest -Uri "https://github.com/LiteLDev/lip/releases/download/v0.44.0/lip-0.44.0-win-x64.zip" -OutFile lip.zip
           Expand-Archive lip.zip -DestinationPath lip
           New-Item -ItemType Directory -Force -Path server | Out-Null
       - name: Install BDS and LeviLamina
