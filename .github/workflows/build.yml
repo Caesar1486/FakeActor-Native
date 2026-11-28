@@ -106,17 +106,38 @@ jobs:
             if (Test-Path $p) { Copy-Item -Recurse -Force $p $dst\ }
           }
           Get-ChildItem -Recurse server\mods | Select-Object FullName
-      - name: Run server 60s
+      - name: Run server with console commands
         run: |
-          "stop`n" | Out-File -Encoding ascii in.txt
+          $cmds = "/fakeactor status","/fakeactor add Bot1 0 64 0","/fakeactor list","stop"
+          $cmds | Out-File -Encoding ascii in.txt
           $exe = if (Test-Path server\bedrock_server_mod.exe) { "server\bedrock_server_mod.exe" } else { "server\bedrock_server.exe" }
           Write-Host "start $exe"
           $p = Start-Process -FilePath $exe -WorkingDirectory server `
                -RedirectStandardOutput server-run.log -RedirectStandardInput in.txt -PassThru
           Start-Sleep -Seconds 60
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-          Write-Host "--- server log ---"
+          Write-Host "--- run1 log ---"
           Get-Content server-run.log -Tail 300
+          Add-Content $env:GITHUB_STEP_SUMMARY "### run1 server-run.log (tail)"
+          Get-Content server-run.log -Tail 300 | Add-Content $env:GITHUB_STEP_SUMMARY
+          if (-not (Select-String -Path server-run.log -Pattern 'FakeActor loaded' -Quiet)) { throw "run1: mod 没加载" }
+          if (-not (Select-String -Path server-run.log -Pattern 'Bot1' -Quiet)) { throw "run1: 控制台 add 没生效，日志里没有 Bot1" }
+
+      - name: Restart to prove persistence
+        run: |
+          $cmds = "/fakeactor list","/fakeactor status","stop"
+          $cmds | Out-File -Encoding ascii in2.txt
+          $exe = if (Test-Path server\bedrock_server_mod.exe) { "server\bedrock_server_mod.exe" } else { "server\bedrock_server.exe" }
+          $p = Start-Process -FilePath $exe -WorkingDirectory server `
+               -RedirectStandardOutput server-run2.log -RedirectStandardInput in2.txt -PassThru
+          Start-Sleep -Seconds 45
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          Write-Host "--- run2 log ---"
+          Get-Content server-run2.log -Tail 300
+          Add-Content $env:GITHUB_STEP_SUMMARY "### run2 server-run2.log (tail)"
+          Get-Content server-run2.log -Tail 300 | Add-Content $env:GITHUB_STEP_SUMMARY
+          if (-not (Select-String -Path server-run2.log -Pattern 'Bot1' -Quiet)) { throw "run2: 重启后没读到 Bot1，持久化/复活没生效" }
+
           Add-Content $env:GITHUB_STEP_SUMMARY "### server-run.log (tail)"
           Get-Content server-run.log -Tail 300 | Add-Content $env:GITHUB_STEP_SUMMARY
           if (-not (Select-String -Path server-run.log -Pattern 'FakeActor loaded' -Quiet)) {
