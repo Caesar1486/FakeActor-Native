@@ -14,11 +14,9 @@
 
 namespace fakeactor::entry {
 
-namespace {
-
-// LL 的命令只把"显式声明过的字段"变成参数：光写 overload<T>() 得到的是零参数形态，
-// 控制台再跟一个 token 就报 Unexpected。另外 Optional<std::string> 在 clang-cl 下会因为
-// 变参构造函数和 string 的多个构造函数打架而编不过，所以名字一律用必填 string +
+// 参数结构体不能放进匿名命名空间：pfr 的成员名反射要用 extern 的 fake_object，
+// 匿名命名空间的类型没有外部链接，clang-cl 会报 "type does not have linkage"。
+// 另外 Optional<std::string> 会和 string 的多个构造函数打架，名字一律用必填 string +
 // 每个子命令各注册一个重载（.text("status") 之类），这也是 LL 自己那些命令的写法。
 struct EmptyParams {};
 
@@ -32,6 +30,8 @@ struct AddParams {
 struct NameParams {
     std::string name;
 };
+
+namespace {
 
 struct OriginInfo {
     std::string owner{"Console"};
