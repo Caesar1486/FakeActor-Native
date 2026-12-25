@@ -1,75 +1,78 @@
-# FakeActor（LeviLamina 版）
+# FakeActor
 
-假人（SimulatedPlayer）管理：配额、持久化、状态查询。原生 C++ mod，不依赖 LSE 运行时。
+BDS + LeviLamina 原生 C++ 假人（SimulatedPlayer）管理。生成的是服务端自带的模拟玩家，不伪造 XUID、不改玩家列表；配额、持久化、重启补回都在这个 dll 里做，不依赖 LSE。
 
-支持版本：**BDS 1.26.60 / LeviLamina 26.60.x**（win-x64）
+## 装
 
-## 安装（3 步）
+1. 服务端先装好 LeviLamina 26.60.x（BDS 1.26.60）
+2. 解压 `FakeActor-server-windows-x64.zip`，把 `FakeActor/` 整个放进 `mods/`
+3. 起服。第一次会在 `mods/FakeActor/` 下生成 `config/config.json`、`lang/`、`data/`
 
-1. 服务器根目录执行 `lip install github.com/LiteLDev/LeviLamina`
-2. 把发布包里的 `FakeActor/` 整个目录放到 `mods/`
-3. 启动服务器。首次启动会自动生成 `mods/FakeActor/config/config.json`、`mods/FakeActor/lang/`、`mods/FakeActor/data/`
+```
+mods/
+└── FakeActor/
+    ├── FakeActor.dll
+    ├── manifest.json
+    ├── config/
+    │   └── config.json      ← 第一次启动才有
+    ├── lang/
+    └── data/
+        └── actors.json      ← 假人注册表
+```
 
-不需要手工改配置即可用。
+默认配置就能用。
 
-## 指令
+## 命令
 
-| 指令 | 说明 |
-|---|---|
+权限 `GameDirectors`（OP 2 级），`/fakeactor` 和 `/fa` 等价。
+
+| 命令 | 干什么 |
+| --- | --- |
 | `/fakeactor` 或 `/fa` | 帮助 |
-| `/fakeactor status` | 状态：是否启用、总数/上限、存活数 |
-| `/fakeactor list` | 列出所有假人（拥有者/维度/坐标） |
-| `/fakeactor add <名字> [x y z]` | 生成假人；不填坐标则用你当前位置 |
+| `/fakeactor status` | 是否启用、总数/上限、存活数 |
+| `/fakeactor list` | 列出全部假人：拥有者、维度、坐标 |
+| `/fakeactor add <名字> [x y z]` | 生成假人；不填坐标用执行者当前位置 |
 | `/fakeactor remove <名字>` | 删除假人 |
 
-权限：`GameDirectors`（OP 2 级）。普通玩家无法执行——LL 没有 Bukkit 式权限节点，这是原版命令权限等级。
+## 配置
 
-## 配置（`mods/FakeActor/config/config.json`）
+`mods/FakeActor/config/config.json`，第一次启动自动生成。
 
 | 键 | 默认 | 说明 |
-|---|---|---|
-| `enabled` | true | 总开关 |
-| `maxActorsPerOwner` | 2 | 每个玩家上限（1-32） |
-| `maxActorsTotal` | 16 | 全服上限（1-256） |
-| `maxNameLength` | 16 | 名字长度上限（3-16） |
-| `reservedNames` | admin,server,console | 保留名，逗号分隔 |
-| `respawnOnLoad` | true | 启动时把缺失的假人补回来 |
+| --- | --- | --- |
+| `enabled` | `true` | 总开关 |
+| `maxActorsPerOwner` | `2` | 每个玩家的假人上限，钳到 1..32 |
+| `maxActorsTotal` | `16` | 全服假人上限，钳到 1..256 |
+| `maxNameLength` | `16` | 名字长度上限，钳到 3..16 |
+| `reservedNames` | `admin,server,console` | 保留名，不能用作假人名 |
+| `respawnOnLoad` | `true` | 启动时把注册表里缺失的假人补回来 |
 
-坏值不会崩服：越界钳到边界、类型错误回退默认，控制台留一条中文告警。
+越界值钳到边界，类型不对回退默认，控制台留一条中文告警，不会因此崩服。
 
-## 行为边界（阶段 1）
+## 行为
 
-- 已实现：生成静态假人、删除、列表、状态、数据持久化、重启补回、进服补一个缺失假人。
-- 未实现（阶段 2）：假人行为循环（走动/攻击/使用物品）、假人背包、共享权限、GUI 面板。
-- 假人删除以注册表为准：实体被外部清掉后，`remove` 仍能摘掉记录，不会重启又复活。
+- 生成的是静态假人：站着不动，不做寻路、战斗、使用物品
+- 假人记在 `data/actors.json`（名字、拥有者 XUID、维度、坐标），重启后按 `respawnOnLoad` 补生成
+- 删除以注册表为准：实体被外部清掉后，`remove` 仍能摘掉记录，不会重启又复活
+- 玩家进服时如果注册表里有他的假人但世界不在了，限流补生成，每次进服最多补一个
+- 名字查重、保留名校验、坐标越界钳制分别在生成前做
 
-## 构建
+## 自己编
 
-```bash
-xmake f -y -p windows -a x64 -m release
+要 Windows、xmake + clang-cl：
+
+```
+xmake f -y -p windows -a x64 -m release --toolchain=clang-cl
 xmake -y
 ```
 
-产物：`bin/FakeActor/FakeActor.dll + manifest.json`（modpacker 生成）。
+产物在 `bin/`，modpacker 打成 `FakeActor/` 目录。
 
-CI 已在 Windows 跑通闭环（run #51）：clang-cl 编 LL 26.60 → 出 dll → BDS 真加载 → 控制台
-`fakeactor add Bot1 0 64 0` 生成模拟玩家 → 重启后自动补回。
+core 与 domain 不依赖 LeviLamina，Linux 上就能跑：
 
-离线单测（不需要 LL）：
-
-```bash
+```
 g++ -std=c++20 -Wall -Wextra -I src tests/core_tests.cpp src/core/*.cpp -o t && ./t
 g++ -std=c++20 -Wall -Wextra -I src tests/domain_tests.cpp src/core/*.cpp src/domain/*.cpp -o t2 && ./t2
-```
-
-## 目录结构
-
-```
-src/core    纯逻辑（名称/配额/坐标钳制/注册表/配置归一化），无 LL 依赖
-src/domain  业务服务 + 端口接口（存储、实体网关）
-src/infra   LL 与文件实现（SimulatedPlayer 网关、JSON 持久化、配置、i18n、日志）
-src/entry   命令与事件注册
-src/mod     模组生命周期
 ```
 
 ## 许可

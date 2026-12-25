@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/Caesar1486/FakeActor"
-version = "26.60.0"
+version = "0.1.1"
 
 [info]
 name = "FakeActor"
